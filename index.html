@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tortoise Turbo — The Rematch</title>
+<style>
+body{margin:0;background:#87ceeb;font-family:system-ui,sans-serif;text-align:center;overflow:hidden}
+#wrap{max-width:480px;margin:0 auto;padding:8px}
+h1{font-size:22px;margin:6px;color:#14532d}
+canvas{background:linear-gradient(#aee7ff 55%,#7ec850 55%);border-radius:14px;width:100%;touch-action:none}
+#hud{font-weight:700;color:#14532d;margin:6px}
+button{background:#16a34a;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:18px;font-weight:700}
+p{color:#334155;font-size:14px}
+</style></head><body><div id="wrap">
+<h1>🐢 Tortoise Turbo — The Rematch 🐰</h1>
+<div id="hud">Tap / SPACE to run! Grab carrots 🥕, dodge mud!</div>
+<canvas id="c" width="440" height="520"></canvas>
+<p>The classic fable, remixed: this time the tortoise trained. Race 500m before the hare wakes up!</p>
+<button id="start">▶ Start Race</button>
+</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+let playing=false,dist=0,speed=0,score=0,lives=3,items=[],frame=0,hare=0;
+const GOAL=500;
+function spawn(){const r=Math.random();items.push({y:-30,lane:Math.floor(Math.random()*3),type:r<0.55?'carrot':(r<0.85?'mud':'star')});}
+function draw(){
+ x.clearRect(0,0,440,520);
+ // track
+ x.fillStyle='#d6a35c';x.fillRect(70,0,300,520);
+ x.strokeStyle='#fff';x.setLineDash([18,18]);x.lineWidth=5;
+ [170,270].forEach(lx=>{x.beginPath();x.moveTo(lx,frame*6%36-36);x.lineTo(lx,520);x.stroke();});
+ x.setLineDash([]);
+ // hare progress (sleeps, then sprints)
+ hare=Math.min(GOAL,Math.max(0,(dist-260)*1.9));
+ x.font='30px serif';x.fillText(dist<260?'🐰💤':'🐰💨',382,500-(hare/GOAL)*440);
+ x.fillText('🏁',382,52);
+ items.forEach(it=>{x.font='34px serif';x.fillText(it.type=='carrot'?'🥕':it.type=='mud'?'🟤':'⭐',105+it.lane*100,it.y);});
+ // tortoise
+ const bob=Math.sin(frame*0.5)*4;
+ x.font='58px serif';x.fillText('🐢',185,452+bob);
+ x.font='26px serif';x.fillText('⛑️',205,408+bob);
+ if(playing){
+   hud.textContent=`${Math.floor(dist)}m / ${GOAL}m · ⭐${score} · ❤️${lives} · Hare ${Math.floor(hare)}m`;
+ }
+}
+function step(){
+ if(!playing)return;
+ frame++;dist+=speed;speed*=0.94;
+ if(frame%42==0)spawn();
+ items.forEach(it=>it.y+=4+speed*22);
+ items=items.filter(it=>{
+   if(it.y>430&&it.y<480&&it.lane==1){
+     if(it.type=='carrot'){score+=10;speed+=0.55;}
+     if(it.type=='star'){score+=25;}
+     if(it.type=='mud'){lives--;speed*=0.3;if(lives<=0)end(false,'Stuck in the mud!');}
+     return false;
+   }
+   return it.y<560;
+ });
+ if(dist>=GOAL)end(true,'🏆 Tortoise wins the rematch!');
+ if(hare>=GOAL&&dist<GOAL)end(false,'The hare woke up and won!');
+ draw();requestAnimationFrame(step);
+}
+function end(win,msg){playing=false;hud.textContent=msg+` Score ⭐${score} · ${Math.floor(dist)}m`;
+ document.getElementById('start').textContent='↻ Race Again';}
+function tap(){if(playing)speed=Math.min(speed+0.34,2.6);}
+document.getElementById('start').onclick=()=>{
+ dist=0;speed=0;score=0;lives=3;items=[];frame=0;hare=0;playing=true;step();};
+cv.addEventListener('pointerdown',tap);
+addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();tap();}});
+draw();
+</script></body></html>
